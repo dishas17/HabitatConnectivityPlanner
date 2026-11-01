@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Habitat Connectivity Planner — Design & Analyze Wildlife Corridors</title>
+    <meta name="description" content="Interactive habitat connectivity planner: paint landscapes, analyze corridors with BFS & Union-Find algorithms, and export professional reports." />
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@500,700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <a class="sr-only" href="#planner">Skip to planner</a>
+
+    <!-- Animated particle background -->
+    <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+    <div class="shell">
+        <header class="site-header">
+            <div class="brand">
+                <div class="logo" aria-label="Habitat Connectivity Planner logo">
+                    <svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="6" y="8" width="12" height="12" rx="3"></rect>
+                        <rect x="30" y="28" width="12" height="12" rx="3"></rect>
+                        <rect x="18" y="18" width="12" height="12" rx="3"></rect>
+                        <path d="M18 14h8M24 20v-6M24 28v-4M30 34h-8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Habitat Connectivity Planner</div>
+                    <div class="brand-sub">Animated corridor analysis on a 2D grid</div>
+                </div>
+            </div>
+
+            <nav class="nav" id="mainNav" aria-label="Primary navigation">
+                <a href="#overview">Overview</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="#planner">Planner</a>
+                <a href="#features">Methods</a>
+                <button class="btn icon-btn" id="shortcutsBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌨</button>
+                <button class="btn" id="themeToggle" aria-label="Switch theme">◐</button>
+            </nav>
+
+            <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </header>
+
+        <!-- Mobile nav drawer -->
+        <div class="mobile-drawer" id="mobileDrawer">
+            <a href="#overview" class="mobile-link">Overview</a>
+            <a href="#how-it-works" class="mobile-link">How it works</a>
+            <a href="#planner" class="mobile-link">Planner</a>
+            <a href="#features" class="mobile-link">Methods</a>
+        </div>
+
+        <section class="hero reveal" id="overview">
+            <div class="hero-copy">
+                <div class="eyebrow">Full interactive website</div>
+                <h1>Design, test, animate, and export habitat connectivity plans.</h1>
+                <p>Paint habitat patches and corridors on a grid, validate local corridor width, compare BFS
+                    reachability with Union-Find connectivity, and find the shortest weighted path between patches.</p>
+                <div class="hero-actions">
+                    <a class="btn primary glow-btn" href="#planner">Open planner</a>
+                    <button class="btn" id="loadHeroSample">Load demo landscape</button>
+                    <button class="btn ghost" id="startTutorialBtn">📖 Quick tutorial</button>
+                </div>
+                <div class="metric-row">
+                    <div class="metric glass-card">
+                        <div class="k">Algorithms</div>
+                        <div class="v">BFS + UF</div>
+                    </div>
+                    <div class="metric glass-card">
+                        <div class="k">Canvas layers</div>
+                        <div class="v">4 states</div>
+                    </div>
+                    <div class="metric glass-card">
+                        <div class="k">Exports</div>
+                        <div class="v">PNG + JSON</div>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="mini-map" id="miniMap"></div>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section class="section" id="how-it-works">
+            <div class="section-head reveal">
+                <div>
+                    <h2>How it works</h2>
+                    <p>Follow these four simple steps to create and analyze a habitat connectivity plan from scratch.</p>
+                </div>
+            </div>
+
+            <div class="steps-track">
+                <div class="step-card glass-card reveal">
+                    <div class="step-number">01</div>
+                    <div class="step-icon">🎨</div>
+                    <h3>Paint the landscape</h3>
+                    <p>Use the toolbar to paint habitat patches, corridors, and barriers on the grid. Choose your brush and click or drag to create.</p>
+                </div>
+                <div class="step-card glass-card reveal">
+                    <div class="step-number">02</div>
+                    <div class="step-icon">📐</div>
+                    <h3>Set parameters</h3>
+                    <p>Adjust grid dimensions and corridor width thresholds. Narrow corridors that fail the width check are excluded from movement.</p>
+                </div>
+                <div class="step-card glass-card reveal">
+                    <div class="step-number">03</div>
+                    <div class="step-icon">🔬</div>
+                    <h3>Analyze connectivity</h3>
+                    <p>Run BFS reachability and Union-Find analysis to identify connected components, valid links, and isolated patches.</p>
+                </div>
+                <div class="step-card glass-card reveal">
+                    <div class="step-number">04</div>
+                    <div class="step-icon">🛤️</div>
+                    <h3>Find shortest path</h3>
+                    <p>After analysis, click any two patch nodes in the graph to run Dijkstra's algorithm and highlight the optimal weighted corridor route.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="planner">
+            <div class="section-head reveal">
+                <div>
+                    <h2>Planner workspace</h2>
+                    <p>This workspace has a richer UI, animated solver playback, patch inspection, weighted graph edges, Dijkstra shortest-path finding, and export actions.</p>
+                </div>
+                <div class="inline">
+                    <span class="pill" id="liveModeLabel">Mode: paint</span>
+                    <span class="pill" id="autosummary">No analysis yet</span>
+                    <span class="pill undo-pill" id="undoIndicator" title="Ctrl+Z to undo">↩ Undo ready</span>
+                </div>
+            </div>
+
+            <div class="planner">
+                <aside class="panel glass-card">
+                    <section class="stack">
+                        <div class="panel-title">Landscape controls</div>
+                        <div class="tool-grid" id="toolButtons"></div>
+                    </section>
+
+                    <section class="stack">
+                        <div class="panel-title">Grid setup</div>
+                        <div class="grid-2">
+                            <div class="field"><label for="rows">Rows</label><input id="rows" type="number" min="8"
+                                    max="60" value="24"></div>
+                            <div class="field"><label for="cols">Columns</label><input id="cols" type="number" min="8"
+                                    max="60" value="24"></div>
+                        </div>
+                        <div class="field">
+                            <label for="widthThreshold">Min corridor width</label>
+                            <input id="widthThreshold" type="number" min="1" max="8" value="2">
+                            <div class="hint">Thin pinch-points are marked invalid and excluded from movement.</div>
+                        </div>
+                        <div class="grid-2">
+                            <button class="btn" id="resizeBtn">Rebuild grid</button>
+                            <button class="btn" id="sampleBtn">Load sample</button>
+                        </div>
+                    </section>
+
+                    <section class="stack">
+                        <div class="panel-title">Analysis</div>
+                        <div class="field">
+                            <label for="algoMode">Primary view</label>
+                            <select id="algoMode">
+                                <option value="both">BFS + Union-Find</option>
+                                <option value="bfs">BFS only</option>
+                                <option value="uf">Union-Find only</option>
+                            </select>
+                        </div>
+                        <div class="grid-2">
+                            <button class="btn primary glow-btn" id="analyzeBtn">Analyze</button>
+                            <button class="btn" id="animateBtn">Animate</button>
+                            <button class="btn" id="clearBtn">Clear</button>
+                            <button class="btn ghost" id="pauseBtn">Pause</button>
+                        </div>
+                        <div class="grid-2">
+                            <button class="btn" id="undoBtn" title="Ctrl+Z">↩ Undo</button>
+                            <button class="btn" id="redoBtn" title="Ctrl+Y">↪ Redo</button>
+                        </div>
+                        <div id="statusBox" class="status">Paint habitat and corridors, or load the sample to explore
+                            the planner.</div>
+                    </section>
+
+                    <!-- ── Shortest Path Panel ── -->
+                    <section class="stack">
+                        <div class="panel-title">Shortest path (Dijkstra)</div>
+                        <div class="hint">Run analysis first, then click two patch nodes in the graph to find the shortest weighted path between them.</div>
+                        <div class="grid-2">
+                            <div class="field">
+                                <label for="sourceNode">From patch</label>
+                                <select id="sourceNode"><option value="">— select —</option></select>
+                            </div>
+                            <div class="field">
+                                <label for="targetNode">To patch</label>
+                                <select id="targetNode"><option value="">— select —</option></select>
+                            </div>
+                        </div>
+                        <button class="btn primary glow-btn" id="findPathBtn">🛤 Find path</button>
+                        <button class="btn ghost" id="clearPathBtn">Clear path</button>
+                        <div id="pathResult" class="path-result hidden">
+                            <div class="path-result-title" id="pathTitle"></div>
+                            <div class="path-route" id="pathRoute"></div>
+                            <div class="path-cost" id="pathCost"></div>
+                        </div>
+                    </section>
+
+                    <section class="stack export-card card glass-card">
+                        <div class="panel-title">Save / export</div>
+                        <div class="grid-2">
+                            <button class="btn" id="exportJsonBtn">Export JSON</button>
+                            <button class="btn" id="importJsonBtn">Import JSON</button>
+                            <button class="btn" id="exportPngBtn">Export PNG</button>
+                            <button class="btn" id="exportReportBtn">Export report</button>
+                        </div>
+                        <input id="importFile" type="file" accept="application/json" class="sr-only">
+                        <div class="hint">Exports work fully in-browser using downloadable blobs.</div>
+                    </section>
+                </aside>
+
+                <div class="center">
+                    <div class="tabbar">
+                        <button class="btn active" data-layer="paint">Paint layer</button>
+                        <button class="btn" data-layer="reachability">BFS reachability</button>
+                        <button class="btn" data-layer="components">Union-Find groups</button>
+                        <button class="btn" data-layer="width">Width check</button>
+                        <button class="btn" data-layer="path">Shortest path</button>
+                    </div>
+
+                    <div class="card canvas-card glass-card">
+                        <div class="legend" aria-label="Grid legend">
+                            <div class="swatch"><span class="box" style="background:#d9d5cf"></span> Empty</div>
+                            <div class="swatch"><span class="box" style="background:#2b8a3e"></span> Habitat</div>
+                            <div class="swatch"><span class="box" style="background:#2f6fdb"></span> Corridor</div>
+                            <div class="swatch"><span class="box" style="background:#2f2a25"></span> Barrier</div>
+                            <div class="swatch"><span class="box" style="background:#e7a61a"></span> Invalid width</div>
+                            <div class="swatch"><span class="box" style="background:#f59e0b"></span> Shortest path</div>
+                        </div>
+                        <canvas id="gridCanvas" width="720" height="720" aria-label="Paintable habitat grid"></canvas>
+                    </div>
+
+                    <div class="analysis-strip">
+                        <div class="stat glass-card">
+                            <div class="k">Habitat patches</div>
+                            <div class="v" id="patchCount">0</div>
+                        </div>
+                        <div class="stat glass-card">
+                            <div class="k">Valid links</div>
+                            <div class="v" id="linkCount">0</div>
+                        </div>
+                        <div class="stat glass-card">
+                            <div class="k">Largest component</div>
+                            <div class="v" id="largestComponent">0</div>
+                        </div>
+                        <div class="stat glass-card">
+                            <div class="k">Reachable patches</div>
+                            <div class="v" id="reachableCount">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="right-column">
+                    <section class="card graph-card glass-card">
+                        <div class="inline" style="justify-content:space-between;margin-bottom:1rem">
+                            <div class="panel-title">Patch graph <span class="hint" style="font-size:var(--text-xs);font-weight:400">— click nodes to select path</span></div>
+                            <span class="pill" id="componentSummary">Awaiting analysis</span>
+                        </div>
+                        <canvas id="graphCanvas" width="560" height="300" aria-label="Patch graph"></canvas>
+                    </section>
+
+                    <section class="card timeline-card glass-card">
+                        <div class="inline" style="justify-content:space-between;margin-bottom:1rem">
+                            <div class="panel-title">Animated solver</div>
+                            <span class="pill" id="playbackLabel">idle</span>
+                        </div>
+                        <div class="timeline" id="timeline"></div>
+                    </section>
+
+                    <section class="card notes-card glass-card">
+                        <div class="inline" style="justify-content:space-between;margin-bottom:1rem">
+                            <div class="panel-title">Patch inspector</div>
+                            <span class="pill" id="selectedPatchLabel">No patch selected</span>
+                        </div>
+                        <div class="patch-list" id="patchList"></div>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="features">
+            <div class="section-head reveal">
+                <div>
+                    <h2>Methods built into the website</h2>
+                    <p>The interface combines graph concepts with a spatial grid so that we can explain the model as a
+                        planning tool, a teaching demo, or an algorithm project.</p>
+                </div>
+            </div>
+
+            <div class="feature-grid">
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">🗺️</div>
+                    <h3>State-layer painting</h3>
+                    <p>Habitat, corridor, barrier, and erase tools update the grid instantly, with dedicated
+                        visualization tabs for paint, width validation, BFS reachability, Union-Find components, and shortest path.</p>
+                </article>
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">▶️</div>
+                    <h3>Animated analysis</h3>
+                    <p>Playback reveals corridor screening, component building, and BFS expansion step by step so the
+                        algorithm feels inspectable instead of opaque.</p>
+                </article>
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">🛤️</div>
+                    <h3>Weighted shortest path</h3>
+                    <p>Edges in the patch graph carry weights based on corridor length and cell resistance. Dijkstra's algorithm finds and highlights the optimal movement corridor between any two patches.</p>
+                </article>
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">💾</div>
+                    <h3>Exportable outputs</h3>
+                    <p>Download the landscape as JSON, save the canvas as PNG, or export a compact text report
+                        summarizing patches, links, and invalid cells.</p>
+                </article>
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">↩️</div>
+                    <h3>Undo & redo</h3>
+                    <p>Never lose your work — every paint stroke is tracked. Use Ctrl+Z / Ctrl+Y or the buttons to step backward and forward through your edits.</p>
+                </article>
+                <article class="feature glass-card reveal">
+                    <div class="feature-icon">📱</div>
+                    <h3>Responsive design</h3>
+                    <p>The planner adapts from wide desktop monitors to tablets and phones with a collapsible sidebar, touch-friendly painting, and a mobile navigation drawer.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section stats-section" id="stats">
+            <div class="section-head reveal">
+                <div>
+                    <h2>Built for exploration</h2>
+                    <p>This tool is designed for conservation planners, ecology students, and algorithm enthusiasts alike.</p>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="big-stat glass-card reveal">
+                    <div class="big-stat-value counter" data-target="4">0</div>
+                    <div class="big-stat-label">Cell types</div>
+                    <div class="big-stat-detail">Habitat, corridor, barrier, empty</div>
+                </div>
+                <div class="big-stat glass-card reveal">
+                    <div class="big-stat-value counter" data-target="3">0</div>
+                    <div class="big-stat-label">Algorithms</div>
+                    <div class="big-stat-detail">BFS · Union-Find · Dijkstra</div>
+                </div>
+                <div class="big-stat glass-card reveal">
+                    <div class="big-stat-value counter" data-target="3">0</div>
+                    <div class="big-stat-label">Export formats</div>
+                    <div class="big-stat-detail">JSON, PNG, and text reports</div>
+                </div>
+                <div class="big-stat glass-card reveal">
+                    <div class="big-stat-value counter" data-target="60">0</div>
+                    <div class="big-stat-label">Max grid size</div>
+                    <div class="big-stat-detail">Up to 60×60 cells for detailed landscapes</div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <div>
+                <div class="eyebrow">Why this format works</div>
+                <p>By linking a spatial grid with an abstract patch graph, the planner can visualize both local
+                    corridor quality and overall connectivity in the same interface. Edge weights capture corridor
+                    length and resistance, enabling Dijkstra's algorithm to find the true least-cost movement path
+                    between any two habitat patches — not just whether a connection exists.</p>
+            </div>
+            <div class="note-list">
+                <div class="status">Use <strong>Load sample</strong> first, then try width 2 and width 1 to see how a
+                    narrow corridor can fail or pass.</div>
+                <div class="status">After analyzing, click two patch nodes in the graph to instantly compute the shortest weighted path.</div>
+                <div class="status">Press <strong>?</strong> anytime to see keyboard shortcuts.</div>
+            </div>
+        </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Weight input modal -->
+    <div class="modal-overlay" id="weightModal">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3>Set edge weight</h3>
+                <button class="btn modal-close" id="closeWeightModal" aria-label="Close">✕</button>
+            </div>
+            <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-4)">Assign a resistance weight to this corridor link. Lower = easier movement.</p>
+            <div class="field" style="margin-bottom:var(--space-4)">
+                <label for="edgeWeightInput">Weight (1 = free flow, higher = more resistance)</label>
+                <input id="edgeWeightInput" type="number" min="1" max="100" value="1" step="0.5">
+            </div>
+            <div style="display:flex;gap:var(--space-2);justify-content:flex-end">
+                <button class="btn ghost" id="cancelWeightModal">Cancel</button>
+                <button class="btn primary" id="confirmWeightModal">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div class="modal-overlay" id="shortcutsModal">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h3>Keyboard shortcuts</h3>
+                <button class="btn modal-close" id="closeShortcuts" aria-label="Close">✕</button>
+            </div>
+            <div class="shortcut-list">
+                <div class="shortcut-row"><kbd>1</kbd><span>Habitat brush</span></div>
+                <div class="shortcut-row"><kbd>2</kbd><span>Corridor brush</span></div>
+                <div class="shortcut-row"><kbd>3</kbd><span>Barrier brush</span></div>
+                <div class="shortcut-row"><kbd>4</kbd><span>Eraser</span></div>
+                <div class="shortcut-row"><kbd>A</kbd><span>Run analysis</span></div>
+                <div class="shortcut-row"><kbd>P</kbd><span>Play animation</span></div>
+                <div class="shortcut-row"><kbd>Space</kbd><span>Pause animation</span></div>
+                <div class="shortcut-row"><kbd>C</kbd><span>Clear grid</span></div>
+                <div class="shortcut-row"><kbd>S</kbd><span>Load sample</span></div>
+                <div class="shortcut-row"><kbd>Ctrl+Z</kbd><span>Undo</span></div>
+                <div class="shortcut-row"><kbd>Ctrl+Y</kbd><span>Redo</span></div>
+                <div class="shortcut-row"><kbd>T</kbd><span>Toggle theme</span></div>
+                <div class="shortcut-row"><kbd>?</kbd><span>Show this dialog</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tutorial Tooltip System -->
+    <div class="tutorial-overlay" id="tutorialOverlay">
+        <div class="tutorial-tooltip glass-card" id="tutorialTooltip">
+            <div class="tutorial-step-indicator" id="tutorialStepIndicator"></div>
+            <div class="tutorial-content" id="tutorialContent"></div>
+            <div class="tutorial-actions">
+                <button class="btn ghost" id="tutorialSkip">Skip</button>
+                <button class="btn primary" id="tutorialNext">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">↑</button>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
